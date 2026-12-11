@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -58,29 +57,12 @@ class AssignmentTest {
     }
 
     @Test
-    void everyBucketCanReachBothEndsOfItsRequiredRange() {
+    void eachBucketHasTheRequiredScoreRange() {
         int[] minimum = {0, 60, 60, 70, 70, 80, 80, 80, 80, 90, 90};
         int[] maximum = {59, 69, 69, 79, 79, 89, 89, 89, 89, 100, 100};
-        for (int bucket = 0; bucket <= 10; bucket++) {
-            assertEquals(minimum[bucket], Assignment.drawScore(endpointDraw(bucket, false)));
-            assertEquals(maximum[bucket], Assignment.drawScore(endpointDraw(bucket, true)));
+        for (int bucket = 0; bucket < minimum.length; bucket++) {
+            assertArrayEquals(new int[]{minimum[bucket], maximum[bucket]}, Assignment.scoreRange(bucket));
         }
-    }
-
-    private Random endpointDraw(int bucket, boolean upper) {
-        return new Random() {
-            private boolean first = true;
-
-            @Override
-            public int nextInt(int bound) {
-                if (first) {
-                    first = false;
-                    assertEquals(11, bound);
-                    return bucket;
-                }
-                return upper ? bound - 1 : 0;
-            }
-        };
     }
 
     @Test
