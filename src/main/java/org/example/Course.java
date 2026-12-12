@@ -1,30 +1,20 @@
 package org.example;
 
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.util.Util;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.StringJoiner;
 
+/** Stores a course, its assignments and its registered students. */
 @Getter
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Course {
-
     @Getter
     private static int nextId = 1;
-
-    @EqualsAndHashCode.Include
-    @Getter(AccessLevel.NONE)
     private final int courseNumber;
     private String courseId;
     private String courseName;
-
     @Setter
     private double credits;
     private Department department;
@@ -32,60 +22,86 @@ public class Course {
     private final List<Student> registeredStudents = new ArrayList<>();
     private final List<Integer> finalScores = new ArrayList<>();
 
+    /**
+     * Creates a course when the department has an ID.
+     * @param courseName the course name
+     * @param credits the number of course credits
+     * @param department the department offering the course
+     */
     public Course(String courseName, double credits, Department department) {
-        if (nextId > 99) {
-            throw new IllegalStateException("All two-digit course numbers have been used.");
+        if (department == null || department.getDepartmentId() == null || nextId > 99) {
+            courseNumber = 0;
+            return;
         }
-        this.courseNumber = nextId;
+        courseNumber = nextId++;
         setDepartment(department);
-        nextId++;
         setCourseName(courseName);
         this.credits = credits;
     }
 
+    /**
+     * Stores the course name in title case.
+     * @param courseName the new course name
+     */
     public void setCourseName(String courseName) {
         this.courseName = Util.toTitleCase(courseName);
     }
 
+    /**
+     * Updates the department and the department part of the course ID.
+     * @param department the new department
+     */
     public void setDepartment(Department department) {
-        if (department == null || department.getDepartmentId() == null) {
-            throw new IllegalArgumentException("A course requires a department with an ID.");
+        if (department != null && department.getDepartmentId() != null && courseNumber != 0) {
+            this.department = department;
+            courseId = String.format("C-%s-%02d", department.getDepartmentId(), courseNumber);
         }
-        this.department = department;
-        this.courseId = String.format(Locale.ROOT, "C-%s-%02d", department.getDepartmentId(), courseNumber);
-    }
-
-    public List<Assignment> getAssignments() {
-        return Collections.unmodifiableList(assignments);
     }
 
     /**
-     * Returns the roster in score-slot order.
-     *
-     * @return a read-only view of the roster
+     * Copies the assignment list.
+     * @return a separate list containing the course assignments
+     */
+    public List<Assignment> getAssignments() {
+        List<Assignment> copy = new ArrayList<>();
+        for (Assignment assignment : assignments) {
+            copy.add(assignment);
+        }
+        return copy;
+    }
+
+    /**
+     * Copies the registered student list in score order.
+     * @return a separate list containing the registered students
      */
     public List<Student> getRegisteredStudents() {
-        return Collections.unmodifiableList(registeredStudents);
+        List<Student> copy = new ArrayList<>();
+        for (Student student : registeredStudents) {
+            copy.add(student);
+        }
+        return copy;
     }
 
     /**
-     * Recalculates the finals and returns a snapshot.
-     *
-     * @return a read-only list with null for each pending final
+     * Calculates and copies the final scores.
+     * @return a separate list containing the final scores and pending null values
      */
     public List<Integer> getFinalScores() {
         calcStudentsAverage();
-        return Collections.unmodifiableList(new ArrayList<>(finalScores));
+        List<Integer> copy = new ArrayList<>();
+        for (Integer score : finalScores) {
+            copy.add(score);
+        }
+        return copy;
     }
 
     /**
-     * Adds the student, links the course to them and appends their score slots.
-     *
-     * @param student the student to enroll
+     * Adds a student and an empty score for each assignment.
+     * @param student the student to register
      * @return true if the student was added
      */
     public boolean registerStudent(Student student) {
-        if (student == null || registeredStudents.contains(student)) {
+        if (student == null || courseId == null || registeredStudents.contains(student)) {
             return false;
         }
         registeredStudents.add(student);
@@ -98,8 +114,7 @@ public class Course {
     }
 
     /**
-     * Removes the student and the matching score slot from every assessment.
-     *
+     * Removes a student and the student's assignment and final scores.
      * @param student the student to remove
      * @return true if the student was removed
      */
@@ -117,17 +132,27 @@ public class Course {
         return true;
     }
 
+    /**
+     * Adds an assignment with an empty score for each registered student.
+     * @param assignmentName the assignment name
+     * @param weight the assignment weight as a percentage
+     * @return true after the assignment is added
+     */
     public boolean addAssignment(String assignmentName, double weight) {
         Assignment assignment = new Assignment(assignmentName, weight);
-        for (Student student : registeredStudents) {
+        for (int index = 0; index < registeredStudents.size(); index++) {
             assignment.addStudentSlot();
         }
         assignments.add(assignment);
         return true;
     }
 
+    /**
+     * Checks that the assignment weights total 100 percent.
+     * @return true if the weights are valid and total 100 percent
+     */
     public boolean isAssignmentWeightValid() {
-        double total = 0.0;
+        double total = 0;
         for (Assignment assignment : assignments) {
             double weight = assignment.getWeight();
             if (weight < 0 || weight > 100) {
@@ -135,37 +160,42 @@ public class Course {
             }
             total += weight;
         }
-        return Math.abs(total - 100.0) < 0.0000001;
+        return Math.abs(total - 100) < 0.0000001;
     }
 
     /**
-     * Updates the final grades in roster order.
-     *
-     * @return the rounded weighted finals, using -1 for pending grades
+     * Calculates the rounded weighted score of each registered student.
+     * @return the final scores in roster order, using -1 for pending scores
      */
     public int[] calcStudentsAverage() {
         int[] averages = new int[registeredStudents.size()];
-        boolean weightsValid = isAssignmentWeightValid();
-        for (int i = 0; i < averages.length; i++) {
-            Integer score = weightsValid ? weightedScoreFor(i) : null;
-            finalScores.set(i, score);
-            averages[i] = score == null ? -1 : score;
+        boolean valid = isAssignmentWeightValid();
+        for (int index = 0; index < averages.length; index++) {
+            Integer score = valid ? weightedScoreFor(index) : null;
+            finalScores.set(index, score);
+            averages[index] = score == null ? -1 : score;
         }
         return averages;
     }
 
+    /**
+     * Calculates a weighted final when all assignment scores are entered.
+     * @param studentIndex the student's roster position
+     * @return the rounded final score, or null if a score is missing
+     */
     private Integer weightedScoreFor(int studentIndex) {
-        double weightedTotal = 0.0;
+        double total = 0;
         for (Assignment assignment : assignments) {
-            Integer score = assignment.getScores().get(studentIndex);
+            Integer score = assignment.scoreAt(studentIndex);
             if (score == null) {
                 return null;
             }
-            weightedTotal += score * assignment.getWeight();
+            total += score * assignment.getWeight();
         }
-        return (int) Math.round(weightedTotal / 100.0);
+        return (int) Math.round(total / 100);
     }
 
+    /** Generates assignment scores and calculates the final scores. */
     public void generateScores() {
         for (Assignment assignment : assignments) {
             assignment.generateRandomScore();
@@ -173,82 +203,108 @@ public class Course {
         calcStudentsAverage();
     }
 
-    /** Prints assignment scores, student finals and assignment averages. */
+    /** Prints the course score table. */
     public void displayScores() {
         System.out.print(formatScoreTable());
     }
 
-    /** Builds the grade table for the current roster. */
+    /**
+     * Formats the assignment scores, final scores and assignment averages.
+     * @return the course score table
+     */
     String formatScoreTable() {
         calcStudentsAverage();
-        StringBuilder table = new StringBuilder();
-        String newLine = System.lineSeparator();
+        String newLine = String.format("%n");
+        String table = String.format("Course: %s(%s)%n", courseName, courseId);
         int nameWidth = 14;
         for (Student student : registeredStudents) {
             nameWidth = Math.max(nameWidth, String.valueOf(student.getStudentName()).length());
         }
         String nameFormat = "        %-" + nameWidth + "s";
-        int[] columnWidths = new int[assignments.size()];
+        int[] widths = new int[assignments.size()];
         int finalWidth = assignments.isEmpty() ? 14 : 15;
-
-        table.append(String.format("Course: %s(%s)%n", courseName, courseId));
-        table.append(String.format(nameFormat, ""));
-        for (int columnIndex = 0; columnIndex < assignments.size(); columnIndex++) {
-            String heading = String.valueOf(assignments.get(columnIndex).getAssignmentName());
-            int minimumWidth = columnIndex == 0 ? 14 : 15;
-            columnWidths[columnIndex] = Math.max(minimumWidth, heading.length() + 2);
-            table.append(formatCell(heading, columnWidths[columnIndex]));
+        table += String.format(nameFormat, "");
+        for (int column = 0; column < assignments.size(); column++) {
+            String heading = String.valueOf(assignments.get(column).getAssignmentName());
+            widths[column] = Math.max(column == 0 ? 14 : 15, heading.length() + 2);
+            table += formatCell(heading, widths[column]);
         }
-        table.append(formatCell("Final Score", finalWidth));
-        table.append(newLine);
-
-        for (int studentIndex = 0; studentIndex < registeredStudents.size(); studentIndex++) {
-            table.append(String.format(nameFormat, registeredStudents.get(studentIndex).getStudentName()));
-            int columnIndex = 0;
-            for (Assignment assignment : assignments) {
-                table.append(formatCell(assignment.getScores().get(studentIndex), columnWidths[columnIndex]));
-                columnIndex++;
+        table += formatCell("Final Score", finalWidth) + newLine;
+        for (int row = 0; row < registeredStudents.size(); row++) {
+            table += String.format(nameFormat, registeredStudents.get(row).getStudentName());
+            for (int column = 0; column < assignments.size(); column++) {
+                Integer score = assignments.get(column).scoreAt(row);
+                table += formatCell(score == null ? null : String.valueOf(score), widths[column]);
             }
-            table.append(formatCell(finalScores.get(studentIndex), finalWidth));
-            table.append(newLine);
+            Integer score = finalScores.get(row);
+            table += formatCell(score == null ? null : String.valueOf(score), finalWidth) + newLine;
         }
-
         if (assignments.isEmpty()) {
-            table.append("        Average").append(newLine);
-            return table.toString();
+            return table + "        Average" + newLine;
         }
-        table.append(String.format(nameFormat, "Average"));
-        int columnIndex = 0;
-        for (Assignment assignment : assignments) {
-            Double average = assignment.averageOfEnteredScores();
-            table.append(formatCell(average == null ? null : Math.round(average), columnWidths[columnIndex]));
-            columnIndex++;
+        table += String.format(nameFormat, "Average");
+        for (int column = 0; column < assignments.size(); column++) {
+            Double average = assignments.get(column).averageOfEnteredScores();
+            String value = average == null ? null : String.valueOf(Math.round(average));
+            table += formatCell(value, widths[column]);
         }
-        table.append(newLine);
-        return table.toString();
+        return table + newLine;
     }
 
-    private static String formatCell(Object value, int width) {
-        return String.format(Locale.ROOT, "%" + width + "s", value == null ? "-" : value);
+    /**
+     * Formats one table cell at the given width.
+     * @param value the cell value, or null for an empty score
+     * @param width the cell width
+     * @return the right-aligned cell text
+     */
+    private static String formatCell(String value, int width) {
+        return String.format("%" + width + "s", value == null ? "-" : value);
     }
 
+    /**
+     * Compares the generated course numbers.
+     * @param course the course to compare
+     * @return true if both references identify the same course
+     */
+    public boolean equals(Course course) {
+        return this == course || (course != null && courseNumber != 0 && courseNumber == course.courseNumber);
+    }
+
+    /**
+     * Converts the course ID, name and department name to a string.
+     * @return the course registration summary
+     */
     String registrationSummary() {
-        return courseId + " | " + courseName + " | " + department.getDepartmentName();
+        String name = department == null ? null : department.getDepartmentName();
+        return courseId + " | " + courseName + " | " + name;
     }
 
+    /**
+     * Converts the course ID, name, credits and department name to a string.
+     * @return the course summary
+     */
     public String toSimplifiedString() {
         return registrationSummary() + " | " + credits + " credits";
     }
 
+    /**
+     * Converts the course details and student summaries to a string.
+     * @return the course details and assignment weight status
+     */
     @Override
     public String toString() {
-        StringJoiner students = new StringJoiner(", ", "[", "]");
-        for (Student student : registeredStudents) {
-            students.add(student.toSimplifiedString());
+        String students = "[";
+        for (int index = 0; index < registeredStudents.size(); index++) {
+            if (index > 0) {
+                students += ", ";
+            }
+            students += registeredStudents.get(index).toSimplifiedString();
         }
+        students += "]";
+        String name = department == null ? null : department.getDepartmentName();
         return "Course{courseId=" + courseId + ", courseName=" + courseName + ", credits=" + credits
-                + ", departmentName=" + department.getDepartmentName() + ", assignments=" + assignments
-                + ", registeredStudents=" + students + "}" + System.lineSeparator()
+                + ", departmentName=" + name + ", assignments=" + assignments
+                + ", registeredStudents=" + students + "}" + String.format("%n")
                 + "Assignment weights valid: " + isAssignmentWeightValid();
     }
 }

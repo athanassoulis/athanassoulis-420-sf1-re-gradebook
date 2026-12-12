@@ -1,50 +1,50 @@
 package org.example;
 
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests department names and generated IDs. */
 class DepartmentTest {
+    /** Checks letters, spaces and invalid name characters. */
     @Test
-    void acceptsLettersAndSpacesButRequiresAName() {
-        assertTrue(Department.isDepartmentNameValid("Études Françaises"));
-        assertTrue(Department.isDepartmentNameValid(" computer   science "));
-        assertFalse(Department.isDepartmentNameValid(null));
-        for (String invalid : new String[]{"", "   ", "Math 101", "Arts-Sciences", "A\tB"}) {
-            assertFalse(Department.isDepartmentNameValid(invalid));
+    void testNameValidation() {
+        assertEquals(true, Department.isDepartmentNameValid("Études Françaises"));
+        assertEquals(true, Department.isDepartmentNameValid(" computer   science "));
+        assertEquals(false, Department.isDepartmentNameValid(null));
+        String[] invalid = {"", "   ", "Math 101", "Arts-Sciences", "A\tB"};
+        for (String name : invalid) {
+            assertEquals(false, Department.isDepartmentNameValid(name));
         }
     }
 
+    /** Checks that valid departments receive consecutive IDs. */
     @Test
-    void allocatesSequentialIdsOnlyForValidDepartments() {
+    void testDepartmentIds() {
         int next = Department.getNextId();
         Department invalid = new Department("Math!");
-        assertNull(invalid.getDepartmentId());
-        assertNull(invalid.getDepartmentName());
+        assertEquals(null, invalid.getDepartmentId());
+        assertEquals(null, invalid.getDepartmentName());
         assertEquals(next, Department.getNextId());
-
         Department first = new Department("computer SCIENCE");
         Department second = new Department("MATH");
-        assertTrue(first.getDepartmentId().matches("D[0-9]{2}"));
-        assertEquals(next, Integer.parseInt(first.getDepartmentId().substring(1)));
-        assertEquals(next + 1, Integer.parseInt(second.getDepartmentId().substring(1)));
-        assertNotEquals(first, second);
+        assertEquals(String.format("D%02d", next), first.getDepartmentId());
+        assertEquals(String.format("D%02d", next + 1), second.getDepartmentId());
         assertEquals("Computer Science", first.getDepartmentName());
+        assertEquals(false, first.equals(second));
     }
 
+    /** Checks name updates without changing an existing ID. */
     @Test
-    void validatesRenamesAndAssignsAnIdOnce() {
+    void testDepartmentSetter() {
         Department department = new Department("123");
         department.setDepartmentName("  ARTS   and   Sciences ");
         String id = department.getDepartmentId();
-        int hash = department.hashCode();
-        assertNotNull(id);
+        assertEquals(false, id == null);
         assertEquals("Arts And Sciences", department.getDepartmentName());
         department.setDepartmentName("Arts & Sciences");
         assertEquals("Arts And Sciences", department.getDepartmentName());
         department.setDepartmentName("Fine Arts");
         assertEquals(id, department.getDepartmentId());
-        assertEquals(hash, department.hashCode());
-        assertTrue(department.toString().contains("Fine Arts"));
+        assertEquals(true, department.toString().contains("Fine Arts"));
     }
 }

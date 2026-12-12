@@ -2,82 +2,101 @@ package org.example;
 
 import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
 
+/** Stores an assignment and its scores in course roster order. */
 @Getter
-@ToString(onlyExplicitlyIncluded = true)
 public class Assignment {
     private static final Random RANDOM = new Random();
-
     @Getter
     private static int nextId = 1;
-
-    @ToString.Include
     private final String assignmentId;
-
-    @ToString.Include
     @Setter
     private String assignmentName;
-
-    @ToString.Include
     @Setter
     private double weight;
     private final List<Integer> scores = new ArrayList<>();
 
+    /**
+     * Creates an assignment with an empty score list.
+     * @param assignmentName the assignment name
+     * @param weight the assignment weight as a percentage
+     */
     public Assignment(String assignmentName, double weight) {
-        this.assignmentId = String.format(Locale.ROOT, "A%02d", nextId++);
+        assignmentId = String.format("A%02d", nextId++);
         this.assignmentName = assignmentName;
         this.weight = weight;
     }
 
     /**
-     * Returns the assignment scores in course roster order.
-     *
-     * @return a read-only list that can contain ungraded null entries
+     * Copies the scores in course roster order.
+     * @return a separate list containing the scores
      */
     public List<Integer> getScores() {
-        return Collections.unmodifiableList(scores);
+        List<Integer> copy = new ArrayList<>();
+        for (Integer score : scores) {
+            copy.add(score);
+        }
+        return copy;
     }
 
+    /**
+     * Reads the score at a roster position.
+     * @param index the roster position
+     * @return the score, or null if the position is empty or does not exist
+     */
+    Integer scoreAt(int index) {
+        if (index >= 0 && index < scores.size()) {
+            return scores.get(index);
+        }
+        return null;
+    }
+
+    /** Adds an empty score for a new student. */
     void addStudentSlot() {
         scores.add(null);
     }
 
+    /**
+     * Removes the score at a roster position.
+     * @param index the roster position to remove
+     */
     void removeStudentSlot(int index) {
-        scores.remove(index);
+        if (index >= 0 && index < scores.size()) {
+            scores.remove(index);
+        }
     }
 
     /**
-     * Records or clears a grade at the given roster position.
-     *
-     * @param studentIndex the zero-based roster position
-     * @param score the grade, or null to clear it
-     * @throws IllegalArgumentException if a non-null score lies outside 0 through 100
-     * @throws IndexOutOfBoundsException if the roster position does not exist
+     * Stores a score at a valid roster position.
+     * @param studentIndex the roster position
+     * @param score the score from 0 to 100, or null to clear the score
      */
     public void setScore(int studentIndex, Integer score) {
-        if (score != null && (score < 0 || score > 100)) {
-            throw new IllegalArgumentException("A score must be between 0 and 100.");
+        if (studentIndex < 0 || studentIndex >= scores.size()) {
+            return;
         }
-        scores.set(studentIndex, score);
+        if (score == null || (score >= 0 && score <= 100)) {
+            scores.set(studentIndex, score);
+        }
     }
 
     /**
-     * Calculates the mean of the entered grades.
-     *
-     * @return the mean, or 0.0 when all grades are missing
+     * Calculates the average of the entered scores.
+     * @return the average, or 0.0 if no score has been entered
      */
     public double calcAssignmentAvg() {
         Double average = averageOfEnteredScores();
         return average == null ? 0.0 : average;
     }
 
+    /**
+     * Calculates the average without counting empty score positions.
+     * @return the average, or null if no score has been entered
+     */
     Double averageOfEnteredScores() {
         int sum = 0;
         int count = 0;
@@ -90,20 +109,29 @@ public class Assignment {
         return count == 0 ? null : (double) sum / count;
     }
 
-    /** Replaces each roster slot with a randomly drawn grade. */
+    /** Generates a score for every student position. */
     public void generateRandomScore() {
-        for (int i = 0; i < scores.size(); i++) {
-            scores.set(i, drawScore(RANDOM));
+        for (int index = 0; index < scores.size(); index++) {
+            scores.set(index, drawScore(RANDOM));
         }
     }
 
+    /**
+     * Generates a score from one of the eleven grade buckets.
+     * @param random the random number generator
+     * @return the generated score
+     */
     static int drawScore(Random random) {
-        int bucket = random.nextInt(11);
+        int bucket = random.nextInt(0, 11);
         int[] range = scoreRange(bucket);
         return random.nextInt(range[0], range[1] + 1);
     }
 
-    /** Returns the inclusive minimum and maximum for a bucket from 0 through 10. */
+    /**
+     * Selects the minimum and maximum score for a grade bucket.
+     * @param bucket the bucket number from 0 to 10
+     * @return an array containing the inclusive minimum and maximum score
+     */
     static int[] scoreRange(int bucket) {
         if (bucket == 0) {
             return new int[]{0, 59};
@@ -118,5 +146,15 @@ public class Assignment {
             return new int[]{80, 89};
         }
         return new int[]{90, 100};
+    }
+
+    /**
+     * Converts the assignment ID, name and weight to a string.
+     * @return the assignment details
+     */
+    @Override
+    public String toString() {
+        return "Assignment{assignmentId=" + assignmentId + ", assignmentName=" + assignmentName
+                + ", weight=" + weight + "}";
     }
 }

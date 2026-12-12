@@ -1,19 +1,32 @@
 package org.example;
 
 import org.junit.jupiter.api.Test;
-
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the formatted course score table. */
 class ScoreTableTest {
-    private static List<String> cells(String line) {
-        return Arrays.asList(line.trim().split("\\s{2,}"));
+    /**
+     * Collects the nonempty space-separated cells in a table row.
+     * @param line the table row
+     * @return the cell text in column order
+     */
+    private List<String> cells(String line) {
+        List<String> result = new ArrayList<>();
+        String[] words = line.strip().split(" ");
+        for (String word : words) {
+            if (!word.isEmpty()) {
+                result.add(word);
+            }
+        }
+        return result;
     }
 
+    /** Checks the example scores, final scores and assignment averages. */
     @Test
-    void printsScoreColumnsAndTheAssignmentAveragesFromTheBrief() {
+    void testExampleTable() {
         Department department = new Department("computer science");
         Course course = new Course("programming 1", 3, department);
         String[] names = {"Ethan Collins", "Lucas Bennett", "Ava Harrington"};
@@ -29,39 +42,39 @@ class ScoreTableTest {
                 course.getAssignments().get(column).setScore(row, grades[row][column]);
             }
         }
-        String expected = """
-                Course: Programming 1(%s)
-                                        Assignment01   Assignment02   Assignment03         Exam01         Exam02    Final Score
-                        Ethan Collins             82             82             76             85             80             82
-                        Lucas Bennett             97             92             84             67             90             83
-                        Ava Harrington            91             68             82             83             83             82
-                        Average                   90             81             81             78             84
-                """.formatted(course.getCourseId());
-        assertEquals(expected.replace("\n", System.lineSeparator()), course.formatScoreTable());
+        String newLine = String.format("%n");
+        String expected = "Course: Programming 1(" + course.getCourseId() + ")" + newLine
+                + "                        Assignment01   Assignment02   Assignment03         Exam01         Exam02    Final Score" + newLine
+                + "        Ethan Collins             82             82             76             85             80             82" + newLine
+                + "        Lucas Bennett             97             92             84             67             90             83" + newLine
+                + "        Ava Harrington            91             68             82             83             83             82" + newLine
+                + "        Average                   90             81             81             78             84" + newLine;
+        assertEquals(expected, course.formatScoreTable());
     }
 
+    /** Checks a missing score separately from an earned zero. */
     @Test
-    void displaysMissingScoresSeparatelyFromEarnedZeros() {
+    void testMissingScores() {
         Department department = new Department("music");
         Course course = new Course("audio", 3, department);
         course.addAssignment("Long Assignment Heading", 40);
         course.addAssignment("B", 60);
         course.registerStudent(new Student("aLEX", null, null, department));
         course.getAssignments().get(0).setScore(0, 0);
-        List<String> lines = Arrays.asList(course.formatScoreTable().split(System.lineSeparator()));
-        assertEquals(List.of("Alex", "0", "-", "-"), cells(lines.get(2)));
-        assertEquals(List.of("Average", "0", "-"), cells(lines.get(3)));
+        String[] lines = course.formatScoreTable().split(String.format("%n"));
+        assertEquals(Arrays.asList("Alex", "0", "-", "-"), cells(lines[2]));
+        assertEquals(Arrays.asList("Average", "0", "-"), cells(lines[3]));
     }
 
+    /** Checks the heading and average row of an empty course. */
     @Test
-    void displaysAnEmptyCourse() {
+    void testEmptyTable() {
         Department department = new Department("music");
         Course course = new Course("audio", 3, department);
-        String[] lines = course.formatScoreTable().split(System.lineSeparator());
-
+        String[] lines = course.formatScoreTable().split(String.format("%n"));
         assertEquals(3, lines.length);
         assertEquals("Course: Audio(" + course.getCourseId() + ")", lines[0]);
-        assertEquals("Final Score", lines[1].trim());
-        assertEquals("Average", lines[2].trim());
+        assertEquals("Final Score", lines[1].strip());
+        assertEquals("Average", lines[2].strip());
     }
 }

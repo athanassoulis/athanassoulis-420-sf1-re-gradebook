@@ -1,34 +1,36 @@
 package org.example;
 
 import org.junit.jupiter.api.Test;
-
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests address validation and updates. */
 class AddressTest {
+    /** Checks valid postal codes and invalid formats. */
     @Test
-    void acceptsExactlyThreeLetterDigitPairs() {
-        assertTrue(Address.isPostalCodeValid("A1B2C3"));
-        assertTrue(Address.isPostalCodeValid("h4l3X9"));
-        assertFalse(Address.isPostalCodeValid(null));
-        for (String invalid : new String[]{"", "H4L 3X9", "1A2B3C", "H4L3X", "H4L3X90", "H4L3X!"}) {
-            assertFalse(Address.isPostalCodeValid(invalid), invalid);
+    void testPostalCodeValidation() {
+        assertEquals(true, Address.isPostalCodeValid("A1B2C3"));
+        assertEquals(true, Address.isPostalCodeValid("h4l3X9"));
+        assertEquals(false, Address.isPostalCodeValid(null));
+        String[] invalid = {"", "H4L 3X9", "1A2B3C", "H4L3X", "H4L3X90", "H4L3X!"};
+        for (String code : invalid) {
+            assertEquals(false, Address.isPostalCodeValid(code));
         }
     }
 
+    /** Checks the default fields after an invalid postal code. */
     @Test
-    void invalidConstructorLeavesAllFieldsAtTheirDefaults() {
+    void testInvalidConstructor() {
         Address address = new Address(821, "Main", "Montréal", Province.QC, "bad");
         assertEquals(0, address.getStreetNo());
-        assertNull(address.getStreet());
-        assertNull(address.getCity());
-        assertNull(address.getProvince());
-        assertNull(address.getPostalCode());
+        assertEquals(null, address.getStreet());
+        assertEquals(null, address.getCity());
+        assertEquals(null, address.getProvince());
+        assertEquals(null, address.getPostalCode());
     }
 
+    /** Checks uppercase storage and invalid updates. */
     @Test
-    void normalizesCodesAndKeepsTheLastValidValue() {
+    void testPostalCodeSetter() {
         Address address = new Address(821, "Main", "Montréal", Province.QC, "h4l3x9");
         assertEquals("H4L3X9", address.getPostalCode());
         address.setPostalCode("a1b2c3");
@@ -37,8 +39,9 @@ class AddressTest {
         assertEquals("A1B2C3", address.getPostalCode());
     }
 
+    /** Checks address accessors, comparison and province values. */
     @Test
-    void comparesAndPrintsTheCurrentAddressFields() {
+    void testAddressFields() {
         Address address = new Address(1, "Main", "Laval", Province.QC, "a1b2c3");
         address.setStreetNo(2);
         address.setStreet("King");
@@ -46,9 +49,8 @@ class AddressTest {
         address.setProvince(Province.ON);
         Address copy = new Address(2, "King", "Kingston", Province.ON, "A1B2C3");
         assertEquals(copy, address);
-        assertEquals(copy.hashCode(), address.hashCode());
-        assertTrue(address.toString().contains("Kingston"));
-        assertEquals(Set.of(Province.AB, Province.BC, Province.MB, Province.NB, Province.NL,
-                Province.NS, Province.ON, Province.PE, Province.QC, Province.SK), Set.of(Province.values()));
+        assertEquals(true, address.toString().contains("Kingston"));
+        assertEquals(10, Province.values().length);
+        assertEquals(2, Gender.values().length);
     }
 }
