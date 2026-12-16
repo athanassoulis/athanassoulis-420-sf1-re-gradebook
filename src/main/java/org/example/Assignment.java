@@ -10,6 +10,9 @@ import java.util.Random;
 /** Stores an assignment and its scores in course roster order. */
 @Getter
 public class Assignment {
+    private static final int MIN_SCORE = 0;
+    private static final int MAX_SCORE = 100;
+    private static final int SCORE_BUCKET_COUNT = 11;
     private static final Random RANDOM = new Random();
     @Getter
     private static int nextId = 1;
@@ -49,10 +52,7 @@ public class Assignment {
      * @return the score, or null if the position is empty or does not exist
      */
     Integer scoreAt(int index) {
-        if (index >= 0 && index < scores.size()) {
-            return scores.get(index);
-        }
-        return null;
+        return index >= 0 && index < scores.size() ? scores.get(index) : null;
     }
 
     /** Adds an empty score for a new student. */
@@ -79,7 +79,7 @@ public class Assignment {
         if (studentIndex < 0 || studentIndex >= scores.size()) {
             return;
         }
-        if (score == null || (score >= 0 && score <= 100)) {
+        if (score == null || (score >= MIN_SCORE && score <= MAX_SCORE)) {
             scores.set(studentIndex, score);
         }
     }
@@ -122,7 +122,7 @@ public class Assignment {
      * @return the generated score
      */
     static int drawScore(Random random) {
-        int bucket = random.nextInt(0, 11);
+        int bucket = random.nextInt(0, SCORE_BUCKET_COUNT);
         int[] range = scoreRange(bucket);
         return random.nextInt(range[0], range[1] + 1);
     }
@@ -133,19 +133,13 @@ public class Assignment {
      * @return an array containing the inclusive minimum and maximum score
      */
     static int[] scoreRange(int bucket) {
-        if (bucket == 0) {
-            return new int[]{0, 59};
-        }
-        if (bucket <= 2) {
-            return new int[]{60, 69};
-        }
-        if (bucket <= 4) {
-            return new int[]{70, 79};
-        }
-        if (bucket <= 8) {
-            return new int[]{80, 89};
-        }
-        return new int[]{90, 100};
+        return switch (bucket) {
+            case 0 -> new int[]{MIN_SCORE, 59};
+            case 1, 2 -> new int[]{60, 69};
+            case 3, 4 -> new int[]{70, 79};
+            case 5, 6, 7, 8 -> new int[]{80, 89};
+            default -> new int[]{90, MAX_SCORE};
+        };
     }
 
     /**

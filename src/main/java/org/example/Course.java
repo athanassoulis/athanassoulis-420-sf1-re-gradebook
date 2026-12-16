@@ -10,6 +10,13 @@ import java.util.List;
 /** Stores a course, its assignments and its registered students. */
 @Getter
 public class Course {
+    private static final int MAX_COURSE_NUMBER = 99;
+    private static final double TOTAL_ASSIGNMENT_WEIGHT = 100.0;
+    private static final double WEIGHT_TOLERANCE = 0.0000001;
+    private static final int MIN_NAME_WIDTH = 14;
+    private static final int FIRST_SCORE_COLUMN_WIDTH = 14;
+    private static final int SCORE_COLUMN_WIDTH = 15;
+    private static final int HEADING_PADDING = 2;
     @Getter
     private static int nextId = 1;
     private final int courseNumber;
@@ -29,7 +36,7 @@ public class Course {
      * @param department the department offering the course
      */
     public Course(String courseName, double credits, Department department) {
-        if (department == null || department.getDepartmentId() == null || nextId > 99) {
+        if (department == null || department.getDepartmentId() == null || nextId > MAX_COURSE_NUMBER) {
             courseNumber = 0;
             return;
         }
@@ -155,12 +162,12 @@ public class Course {
         double total = 0;
         for (Assignment assignment : assignments) {
             double weight = assignment.getWeight();
-            if (weight < 0 || weight > 100) {
+            if (weight < 0 || weight > TOTAL_ASSIGNMENT_WEIGHT) {
                 return false;
             }
             total += weight;
         }
-        return Math.abs(total - 100) < 0.0000001;
+        return Math.abs(total - TOTAL_ASSIGNMENT_WEIGHT) < WEIGHT_TOLERANCE;
     }
 
     /**
@@ -192,7 +199,7 @@ public class Course {
             }
             total += score * assignment.getWeight();
         }
-        return (int) Math.round(total / 100);
+        return (int) Math.round(total / TOTAL_ASSIGNMENT_WEIGHT);
     }
 
     /** Generates assignment scores and calculates the final scores. */
@@ -216,17 +223,18 @@ public class Course {
         calcStudentsAverage();
         String newLine = String.format("%n");
         String table = String.format("Course: %s(%s)%n", courseName, courseId);
-        int nameWidth = 14;
+        int nameWidth = MIN_NAME_WIDTH;
         for (Student student : registeredStudents) {
             nameWidth = Math.max(nameWidth, String.valueOf(student.getStudentName()).length());
         }
         String nameFormat = "        %-" + nameWidth + "s";
         int[] widths = new int[assignments.size()];
-        int finalWidth = assignments.isEmpty() ? 14 : 15;
+        int finalWidth = assignments.isEmpty() ? FIRST_SCORE_COLUMN_WIDTH : SCORE_COLUMN_WIDTH;
         table += String.format(nameFormat, "");
         for (int column = 0; column < assignments.size(); column++) {
             String heading = String.valueOf(assignments.get(column).getAssignmentName());
-            widths[column] = Math.max(column == 0 ? 14 : 15, heading.length() + 2);
+            int minWidth = column == 0 ? FIRST_SCORE_COLUMN_WIDTH : SCORE_COLUMN_WIDTH;
+            widths[column] = Math.max(minWidth, heading.length() + HEADING_PADDING);
             table += formatCell(heading, widths[column]);
         }
         table += formatCell("Final Score", finalWidth) + newLine;
@@ -294,11 +302,10 @@ public class Course {
     @Override
     public String toString() {
         String students = "[";
-        for (int index = 0; index < registeredStudents.size(); index++) {
-            if (index > 0) {
-                students += ", ";
-            }
-            students += registeredStudents.get(index).toSimplifiedString();
+        String separator = "";
+        for (Student student : registeredStudents) {
+            students += separator + student.toSimplifiedString();
+            separator = ", ";
         }
         students += "]";
         String name = department == null ? null : department.getDepartmentName();

@@ -10,6 +10,7 @@ import org.example.util.Util;
 @ToString
 @EqualsAndHashCode
 public class Department {
+    private static final int MAX_DEPARTMENT_NUMBER = 99;
     @Getter
     private static int nextId = 1;
     private String departmentId;
@@ -52,7 +53,7 @@ public class Department {
             return;
         }
         if (departmentId == null) {
-            if (nextId > 99) {
+            if (nextId > MAX_DEPARTMENT_NUMBER) {
                 return;
             }
             departmentId = String.format("D%02d", nextId++);

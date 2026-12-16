@@ -11,6 +11,7 @@ import lombok.ToString;
 @EqualsAndHashCode
 @ToString
 public class Address {
+    private static final int POSTAL_CODE_LENGTH = 6;
     private int streetNo;
     private String street;
     private String city;
@@ -41,7 +42,7 @@ public class Address {
      * @return true if the code contains three letter and digit pairs
      */
     public static boolean isPostalCodeValid(String postalCode) {
-        if (postalCode == null || postalCode.length() != 6) {
+        if (postalCode == null || postalCode.length() != POSTAL_CODE_LENGTH) {
             return false;
         }
         for (int index = 0; index < postalCode.length(); index += 2) {

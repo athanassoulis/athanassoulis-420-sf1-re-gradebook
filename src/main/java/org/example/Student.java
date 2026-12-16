@@ -116,11 +116,10 @@ public class Student {
     @Override
     public String toString() {
         String courses = "[";
-        for (int index = 0; index < registeredCourses.size(); index++) {
-            if (index > 0) {
-                courses += ", ";
-            }
-            courses += registeredCourses.get(index).registrationSummary();
+        String separator = "";
+        for (Course course : registeredCourses) {
+            courses += separator + course.registrationSummary();
+            separator = ", ";
         }
         courses += "]";
         return "Student{studentId=" + studentId + ", studentName=" + studentName
